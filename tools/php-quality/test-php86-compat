@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+if [ ! -x /dependencies/vendor/bin/phpunit ]; then
+    echo "Run make install-php85 first." >&2
+    exit 2
+fi
+
+# Copy dependencies so relative autoload paths resolve against the PHP 8.6 work tree.
+cp -R /dependencies/vendor vendor
+
+exec php vendor/bin/phpunit --configuration phpunit.xml.dist --fail-on-deprecation --fail-on-warning "$@"

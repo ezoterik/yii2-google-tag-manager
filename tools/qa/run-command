@@ -1,0 +1,28 @@
+#!/bin/sh
+
+DOCKER_RUN=false
+if [ "${1:-}" = --docker-run ]; then
+    DOCKER_RUN=true
+    shift
+fi
+
+# Preserve the actual result because GNU Make maps failed recipes to exit 2.
+"$@"
+COMMAND_STATUS=$?
+
+if [ "$DOCKER_RUN" = true ]; then
+    # Exit 42 comes from a check inside the container. Docker exit 1 means infrastructure failure.
+    case "$COMMAND_STATUS" in
+        42) COMMAND_STATUS=1 ;;
+        1) COMMAND_STATUS=2 ;;
+    esac
+fi
+
+if [ -n "${QA_RESULT_FILE:-}" ]; then
+    if ! printf '%s\n' "$COMMAND_STATUS" > "$QA_RESULT_FILE"; then
+        echo "Could not record QA command status: $QA_RESULT_FILE" >&2
+        exit 2
+    fi
+fi
+
+exit "$COMMAND_STATUS"

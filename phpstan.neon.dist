@@ -1,0 +1,10 @@
+parameters:
+    level: 2
+    phpVersion:
+        min: 80200
+        max: 80699
+    paths:
+        - GoogleTagManager.php
+    scanFiles:
+        - vendor/yiisoft/yii2/BaseYii.php
+        - vendor/yiisoft/yii2/Yii.php

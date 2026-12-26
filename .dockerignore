@@ -1,0 +1,15 @@
+.git
+.idea
+.vscode
+vendor
+composer.lock
+var
+.phpunit.cache
+.phpunit.result.cache
+auth.json
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+id_ed25519*

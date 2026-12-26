@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+STATUS_FILE="$(mktemp)"
+trap 'rm -f "$STATUS_FILE"' EXIT HUP INT TERM
+export STATUS_FILE
+# Check library, template, test and PHP tool configuration files.
+if ! find GoogleTagManager.php views tests .php-cs-fixer.dist.php -type f -name '*.php' -exec sh -c '
+    for PHP_FILE
+    do
+        if ! php -l "$PHP_FILE"; then printf "failed\n" >> "$STATUS_FILE"; fi
+    done
+' sh {} +; then exit 1; fi
+if [ -s "$STATUS_FILE" ]; then exit 1; fi

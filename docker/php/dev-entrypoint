@@ -1,0 +1,53 @@
+#!/bin/sh
+set -eu
+
+SOURCE_DIR="${SOURCE_DIR:-/src}"
+WORK_DIR="${WORK_DIR:-/work}"
+
+mkdir -p "$WORK_DIR"
+
+# Keep the volume locked across rsync and the command, including compatibility reads.
+LOCK_DIR="${WORK_LOCK_DIR:-$WORK_DIR}"
+exec 9<"$LOCK_DIR"
+if ! flock -n 9; then
+    printf "PHP workspace is in use: %s\n" "$LOCK_DIR" >&2
+    exit 2
+fi
+
+# Each runtime owns composer.lock and vendor in its work volume.
+# Compare contents so same-size edits within one timestamp tick are copied.
+rsync -rlt --checksum --links --delete --no-owner --no-group --no-perms --omit-dir-times \
+    --exclude /.git \
+    --exclude /.idea \
+    --exclude /.vscode \
+    --exclude /auth.json \
+    --exclude /.env \
+    --exclude "/.env.*" \
+    --exclude "*.pem" \
+    --exclude "*.key" \
+    --exclude "id_rsa*" \
+    --exclude "id_ed25519*" \
+    --exclude /.phpunit.result.cache \
+    --exclude /.phpunit.cache \
+    --exclude /composer.lock \
+    --exclude /vendor \
+    --exclude /var \
+    "$SOURCE_DIR"/ "$WORK_DIR"/
+
+cd "$WORK_DIR"
+
+if [ "${QA_DOCKER_DIAGNOSTIC:-}" != 1 ]; then
+    exec "$@"
+fi
+
+# Distinguish check exit 1 from Docker infrastructure exit 1.
+if "$@"; then
+    exit 0
+else
+    COMMAND_STATUS=$?
+fi
+
+case "$COMMAND_STATUS" in
+    1) exit 42 ;;
+    *) exit "$COMMAND_STATUS" ;;
+esac

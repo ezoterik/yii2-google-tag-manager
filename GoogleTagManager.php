@@ -202,7 +202,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
      */
     private function getTagManagerId()
     {
+        if ($this->tagManagerId === null) {
+            return '';
+        }
+
         $tagManagerId = trim($this->tagManagerId);
+
         if ($tagManagerId === '') {
             return '';
         }

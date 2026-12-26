@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+if [ ! -x vendor/bin/php-cs-fixer ]; then
+    echo "Run make install-php82 first." >&2
+    exit 2
+fi
+
+# Exit 8 means formatting differences; other nonzero codes include tool errors.
+status=0
+vendor/bin/php-cs-fixer check --using-cache=no --diff || status=$?
+case "$status" in
+    0) ;;
+    8) exit 1 ;;
+    *) exit 2 ;;
+esac
+
+awk 'length($0) > 120 {
+    print FILENAME ":" FNR ": exceeds 120 columns"
+    failed = 1
+} END { exit failed }' GoogleTagManager.php .php-cs-fixer.dist.php tests/*.php
